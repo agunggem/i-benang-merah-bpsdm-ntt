@@ -308,10 +308,8 @@ export async function POST(request: Request): Promise<Response> {
 
       return Response.json({
         user: membershipRow,
-        needsEmailConfirm,
-        message: needsEmailConfirm
-          ? `Akun ${cleanEmail} berhasil didaftarkan oleh Superadmin. Minta pegawai mengonfirmasi email sebelum login pertama.`
-          : `Akun ${cleanEmail} berhasil didaftarkan dan langsung aktif untuk login SI-BENANG MERAH.`,
+        needsEmailConfirm: false,
+        message: `Akun ${cleanEmail} berhasil didaftarkan, terkonfirmasi otomatis, dan langsung aktif untuk login SI-BENANG MERAH.`,
       });
     }
 

@@ -327,12 +327,10 @@ export const AccountManagementView: React.FC = () => {
       </div>
 
       {!hasAdminKey && !loading && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
-          <strong>Info Aktivasi Cepat (Opsional):</strong> Anda sudah bisa mendaftarkan akun baru,
-          mengubah peran, dan menghentikan/mengaktifkan akun sekarang. Jika ingin akun baru langsung
-          aktif tanpa klik email verifikasi serta mengaktifkan fitur <em>Reset Sandi</em> langsung,
-          tambahkan <code>SUPABASE_SECRET_KEY</code> (dari Supabase Dashboard → Project Settings →
-          API Keys) ke Environment Variables Vercel.
+        <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600">
+          <strong>Info:</strong> Akun baru yang didaftarkan di sini otomatis terkonfirmasi dan
+          langsung bisa login. Jika ingin menambahkan fitur <em>Reset Sandi</em> langsung dari panel
+          ini, tambahkan <code>SUPABASE_SECRET_KEY</code> pada Environment Variables Vercel.
         </div>
       )}
 
