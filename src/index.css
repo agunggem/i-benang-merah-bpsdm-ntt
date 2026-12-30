@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Public Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #0f172a;
+    background-color: #f8fafc;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tree connector lines for Pohon Kinerja */
+.pokin-tree-branch {
+  position: relative;
+  padding-top: 12px;
+}
+
+.pokin-tree-branch::before {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: #cbd5e1;
+}
+
+.pokin-tree-branch:last-child::before {
+  height: 38px;
+}
+
+.pokin-tree-branch::after {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: 38px;
+  width: 20px;
+  height: 1px;
+  background-color: #cbd5e1;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
+}
