@@ -240,10 +240,20 @@ export async function POST(request: Request): Promise<Response> {
         const statelessClient = createClient(auth.url, auth.publishableKey, {
           auth: { persistSession: false, autoRefreshToken: false },
         });
+        const requestOrigin = (() => {
+          try {
+            return new URL(request.url).origin;
+          } catch {
+            return 'https://si-benang-merah-bpsdm-ntt.vercel.app';
+          }
+        })();
         const { data: signUpData, error: signUpErr } = await statelessClient.auth.signUp({
           email: cleanEmail,
           password,
-          options: { data: { full_name: fullName, nip: nip ?? undefined } },
+          options: {
+            emailRedirectTo: requestOrigin,
+            data: { full_name: fullName, nip: nip ?? undefined },
+          },
         });
 
         if (signUpErr) {
