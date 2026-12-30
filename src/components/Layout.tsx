@@ -13,7 +13,6 @@ import {
   Landmark,
   LayoutDashboard,
   Loader2,
-  LogIn,
   LogOut,
   Menu,
   MessageSquare,
@@ -21,6 +20,7 @@ import {
   RotateCcw,
   Scale,
   ShieldAlert,
+  ShieldCheck,
   Target,
   Upload,
   Users,
@@ -65,6 +65,13 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Master Data',
     shortTitle: 'Master Data (Pegawai & Rekening)',
     icon: Database,
+    group: 'utama',
+  },
+  {
+    id: 'akun',
+    label: 'Kelola Akun',
+    shortTitle: 'Kelola Akun ASN (Superadmin)',
+    icon: ShieldCheck,
     group: 'utama',
   },
   {
@@ -149,11 +156,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     resetToSeed,
     toast,
     clearToast,
-    isSupabaseConfigured,
     membership,
     storageMode,
     cloudSyncStatus,
-    openAuthGate,
     refreshFromCloud,
     signOut,
   } = useStore();
@@ -177,7 +182,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   };
 
   const renderNavLinks = (group: 'utama' | 'siklus') =>
-    NAV_ITEMS.filter((item) => item.group === group).map((item) => {
+    NAV_ITEMS.filter(
+      (item) =>
+        item.group === group &&
+        (item.id !== 'akun' || membership?.role === 'SUPERADMIN'),
+    ).map((item) => {
       const Icon = item.icon;
       const isActive = activeRoute === item.id;
       return (
@@ -286,16 +295,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 <CloudOff className="h-3.5 w-3.5" />
                 Mode Lokal (Browser)
               </div>
-              {isSupabaseConfigured && (
-                <button
-                  type="button"
-                  onClick={openAuthGate}
-                  className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded bg-emerald-700 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-600"
-                >
-                  <LogIn className="h-3 w-3" />
-                  Masuk Supabase Cloud
-                </button>
-              )}
             </div>
           )}
           <div className="px-1 text-slate-400">Tahun Anggaran 2026 · 19 Entitas ERD</div>
@@ -389,16 +388,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                       ? 'Memuat...'
                       : 'Cloud Aktif'}
                 </span>
-              </button>
-            ) : isSupabaseConfigured ? (
-              <button
-                type="button"
-                onClick={openAuthGate}
-                title="Masuk dengan akun ASN untuk penyimpanan Supabase Cloud"
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100"
-              >
-                <LogIn className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">Masuk Cloud</span>
               </button>
             ) : null}
             <button

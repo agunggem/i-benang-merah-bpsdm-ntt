@@ -73,13 +73,17 @@ const SELF_REF_PARENT_FIELD: Partial<Record<EntityKey, string>> = {
   mph_matriks_peran: 'parent_rhk_id',
 };
 
+export type SbmRole = 'SUPERADMIN' | 'ADMIN' | 'PIMPINAN' | 'OPERATOR' | 'PEGAWAI';
+
 export interface SbmMembership {
   user_id: string;
   email: string;
   full_name: string;
   nip: string | null;
-  role: 'ADMIN' | 'PIMPINAN' | 'OPERATOR' | 'PEGAWAI';
+  role: SbmRole;
   is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export function sortRowsBySelfParent<T extends Record<string, unknown>>(
@@ -272,42 +276,21 @@ function coerceDatabaseRows(raw: Record<EntityKey, Array<Record<string, unknown>
   };
 }
 
-export async function ensureSbmMembership(user: User): Promise<SbmMembership> {
+export async function fetchSbmMembership(user: User): Promise<SbmMembership | null> {
   if (!supabase) {
     throw new Error('Klien Supabase belum dikonfigurasi.');
   }
 
   const { data: existing, error: selectErr } = await supabase
     .from('sbm_memberships')
-    .select('user_id, email, full_name, nip, role, is_active')
+    .select('user_id, email, full_name, nip, role, is_active, created_at, updated_at')
     .eq('user_id', user.id)
     .maybeSingle();
 
   if (selectErr) {
-    throw new Error(`Gagal memeriksa keanggotaan SI-BENANG MERAH: ${selectErr.message}`);
+    throw new Error(`Gagal memeriksa status akun SI-BENANG MERAH: ${selectErr.message}`);
   }
-  if (existing) {
-    return existing as SbmMembership;
-  }
-
-  const metaName =
-    typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name.trim() : '';
-  const { data: inserted, error: insertErr } = await supabase
-    .from('sbm_memberships')
-    .insert({
-      user_id: user.id,
-      email: user.email ?? `${user.id}@bpsdm.nttprov.go.id`,
-      full_name: metaName || (user.email?.split('@')[0] ?? 'Operator ASN'),
-      role: 'OPERATOR',
-      is_active: true,
-    })
-    .select('user_id, email, full_name, nip, role, is_active')
-    .single();
-
-  if (insertErr) {
-    throw new Error(`Gagal mendaftarkan keanggotaan ASN pada SI-BENANG MERAH: ${insertErr.message}`);
-  }
-  return inserted as SbmMembership;
+  return (existing as SbmMembership | null) ?? null;
 }
 
 export async function fetchFullDatabaseFromSupabase(): Promise<DatabaseState> {

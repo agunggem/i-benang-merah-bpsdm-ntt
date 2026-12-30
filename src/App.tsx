@@ -2,6 +2,7 @@ import React from 'react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { Layout } from './components/Layout';
 import { AuthGate } from './components/AuthGate';
+import { AccountManagementView } from './components/AccountManagementView';
 import { DashboardView } from './components/DashboardView';
 import { AuditView } from './components/AuditView';
 import { ValueForMoneyView } from './components/ValueForMoneyView';
@@ -83,6 +84,8 @@ const ActiveView: React.FC = () => {
       return <ValueForMoneyView />;
     case 'master':
       return <MasterDataView />;
+    case 'akun':
+      return <AccountManagementView />;
     case 'panduan':
       return <PanduanView />;
     case 'modul1_rpjmd':
@@ -103,7 +106,7 @@ const ActiveView: React.FC = () => {
 };
 
 const AppShell: React.FC = () => {
-  const { authReady, showAuthGate, useLocalModeOffline } = useStore();
+  const { authReady, showAuthGate, authBlockReason, clearAuthBlockReason } = useStore();
 
   if (!authReady) {
     return (
@@ -114,7 +117,12 @@ const AppShell: React.FC = () => {
   }
 
   if (showAuthGate) {
-    return <AuthGate onUseLocalMode={useLocalModeOffline} />;
+    return (
+      <AuthGate
+        blockReason={authBlockReason}
+        onClearBlockReason={clearAuthBlockReason}
+      />
+    );
   }
 
   return (

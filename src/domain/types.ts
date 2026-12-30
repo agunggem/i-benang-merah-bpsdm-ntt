@@ -324,6 +324,7 @@ export type NavRoute =
   | 'audit'
   | 'vfm'
   | 'master'
+  | 'akun'
   | 'panduan'
   | 'modul1_rpjmd'
   | 'modul2_renstra'

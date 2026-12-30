@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
+import { GET as handleAdminUsersGet, POST as handleAdminUsersPost } from './api/admin-users';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -198,6 +199,39 @@ async function startServer() {
       res.status(500).json({
         error: `Gagal menjalankan Audit AI Semantik: ${message}`,
       });
+    }
+  });
+
+  app.get('/api/admin-users', async (req, res) => {
+    try {
+      const headers = new Headers();
+      if (req.headers.authorization) headers.set('authorization', req.headers.authorization);
+      const webReq = new Request(`http://localhost:${PORT}/api/admin-users`, {
+        method: 'GET',
+        headers,
+      });
+      const webRes = await handleAdminUsersGet(webReq);
+      const text = await webRes.text();
+      res.status(webRes.status).type('application/json').send(text);
+    } catch (err: unknown) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Internal server error' });
+    }
+  });
+
+  app.post('/api/admin-users', async (req, res) => {
+    try {
+      const headers = new Headers({ 'content-type': 'application/json' });
+      if (req.headers.authorization) headers.set('authorization', req.headers.authorization);
+      const webReq = new Request(`http://localhost:${PORT}/api/admin-users`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(req.body ?? {}),
+      });
+      const webRes = await handleAdminUsersPost(webReq);
+      const text = await webRes.text();
+      res.status(webRes.status).type('application/json').send(text);
+    } catch (err: unknown) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Internal server error' });
     }
   });
 

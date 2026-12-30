@@ -21,8 +21,8 @@ import {
 } from '../domain/validators';
 import {
   deleteRecordFromSupabase,
-  ensureSbmMembership,
   fetchFullDatabaseFromSupabase,
+  fetchSbmMembership,
   insertRecordToSupabase,
   isSupabaseConfigured,
   replaceDatabaseInSupabase,
@@ -81,8 +81,8 @@ interface StoreContextValue {
   storageMode: StorageMode;
   cloudSyncStatus: CloudSyncStatus;
   showAuthGate: boolean;
-  openAuthGate: () => void;
-  useLocalModeOffline: () => void;
+  authBlockReason: string | null;
+  clearAuthBlockReason: () => void;
   refreshFromCloud: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -116,14 +116,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [authReady, setAuthReady] = useState<boolean>(!isSupabaseConfigured);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [membership, setMembership] = useState<SbmMembership | null>(null);
-  const [preferLocalOffline, setPreferLocalOffline] = useState<boolean>(false);
+  const [authBlockReason, setAuthBlockReason] = useState<string | null>(null);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>('idle');
 
   const storageMode: StorageMode =
     isSupabaseConfigured && authUser && membership?.is_active ? 'cloud' : 'local';
 
+  // Jika Supabase aktif, HANYA akun yang didaftarkan oleh Superadmin & berstatus aktif yang boleh masuk
   const showAuthGate =
-    isSupabaseConfigured && authReady && !authUser && !preferLocalOffline;
+    isSupabaseConfigured && authReady && (!authUser || !membership || !membership.is_active);
+
+  const clearAuthBlockReason = useCallback(() => {
+    setAuthBlockReason(null);
+  }, []);
 
   const showToast = useCallback((type: ToastMessage['type'], text: string) => {
     setToast({ id: Date.now(), type, text });
@@ -152,16 +157,33 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     async (user: User, silent = false) => {
       setCloudSyncStatus('loading');
       try {
-        const member = await ensureSbmMembership(user);
-        setMembership(member);
-        if (!member.is_active) {
-          setCloudSyncStatus('error');
-          showToast(
-            'error',
-            'Akun Anda terdaftar namun berstatus nonaktif di SI-BENANG MERAH. Hubungi Admin BPSDM.',
+        const member = await fetchSbmMembership(user);
+        if (!member) {
+          setMembership(null);
+          setAuthUser(null);
+          setCloudSyncStatus('idle');
+          setAuthBlockReason(
+            'Akses ditolak: Akun Anda belum didaftarkan oleh Superadmin SI-BENANG MERAH BPSDM Provinsi NTT.',
           );
+          if (supabase) {
+            await supabase.auth.signOut();
+          }
           return;
         }
+        if (!member.is_active) {
+          setMembership(null);
+          setAuthUser(null);
+          setCloudSyncStatus('idle');
+          setAuthBlockReason(
+            'Penggunaan akun Anda telah dihentikan (dinonaktifkan) oleh Superadmin BPSDM Provinsi NTT.',
+          );
+          if (supabase) {
+            await supabase.auth.signOut();
+          }
+          return;
+        }
+        setAuthBlockReason(null);
+        setMembership(member);
         const cloudDb = await fetchFullDatabaseFromSupabase();
         const isCloudEmpty =
           cloudDb.ref_pegawai.length === 0 && cloudDb.rpjmd_sasaran_daerah.length === 0;
@@ -199,15 +221,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     let mounted = true;
     supabase.auth
       .getSession()
-      .then(({ data }) => {
+      .then(async ({ data }) => {
         if (!mounted) return;
         const user = data.session?.user ?? null;
         setAuthUser(user);
-        setAuthReady(true);
         if (user) {
-          setPreferLocalOffline(false);
-          void loadCloudDataForUser(user, true);
+          await loadCloudDataForUser(user, true);
         }
+        if (mounted) setAuthReady(true);
       })
       .catch(() => {
         if (mounted) setAuthReady(true);
@@ -221,7 +242,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const user = session?.user ?? null;
       setAuthUser(user);
       if (user) {
-        setPreferLocalOffline(false);
         if (event === 'SIGNED_IN') {
           void loadCloudDataForUser(user, false);
         }
@@ -250,19 +270,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     await supabase.auth.signOut();
     setAuthUser(null);
     setMembership(null);
-    setPreferLocalOffline(false);
+    setActiveRoute('dashboard');
     setSemanticAuditResult(null);
     showToast('info', 'Anda telah keluar dari sesi Supabase Cloud.');
-  }, [showToast]);
-
-  const openAuthGate = useCallback(() => {
-    setPreferLocalOffline(false);
-  }, []);
-
-  const useLocalModeOffline = useCallback(() => {
-    setPreferLocalOffline(true);
-    setDb(loadInitialLocalState());
-    showToast('info', 'Berjalan pada Mode Lokal (browser). Data belum disinkronkan ke Cloud.');
   }, [showToast]);
 
   const audit = useMemo(() => runStructuralAudit(db), [db]);
@@ -512,8 +522,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       storageMode,
       cloudSyncStatus,
       showAuthGate,
-      openAuthGate,
-      useLocalModeOffline,
+      authBlockReason,
+      clearAuthBlockReason,
       refreshFromCloud,
       signOut,
     }),
@@ -538,8 +548,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       storageMode,
       cloudSyncStatus,
       showAuthGate,
-      openAuthGate,
-      useLocalModeOffline,
+      authBlockReason,
+      clearAuthBlockReason,
       refreshFromCloud,
       signOut,
     ],
